@@ -116,6 +116,14 @@ def one(ep):
 
 
 def main():
+    ep = os.environ.get("CHECK", "").strip()
+    if ep:   # ซ้อม: ทำทุกขั้นยกเว้นกดเผยแพร่
+        if not load(ep):
+            sys.exit(f"ไม่มี {ep} ในคิว")
+        with tempfile.TemporaryDirectory() as tmp:
+            prepare(ep, tmp)
+        print(f"ซ้อม {ep}: ✅ IG รับคลิปแล้ว พร้อมเผยแพร่ (ไม่ได้เผยแพร่)")
+        return
     ok, items = True, []
     for p in Q.glob("*.json"):
         d = json.loads(p.read_text())

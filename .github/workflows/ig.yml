@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "7,27,47 * * * *"
   workflow_dispatch:
+    inputs:
+      check:
+        description: "ซ้อมกับคลิปในคิว ไม่เผยแพร่ (ชื่อตอน)"
+        default: ""
 concurrency:
   group: ig
   cancel-in-progress: false
@@ -20,4 +24,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CHECK: ${{ inputs.check }}
           CLIP_KEY: ${{ secrets.CLIP_KEY }}
