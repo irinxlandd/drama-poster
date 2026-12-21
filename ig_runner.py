@@ -7,7 +7,7 @@ queue/<ep>.json: {"at": epoch, "status": "queued"} ไฟล์คลิปเ�
 import json, os, pathlib, subprocess, sys, tarfile, tempfile, time, urllib.error, urllib.parse, urllib.request
 GRAPH = "https://graph.facebook.com/v21.0"
 Q = pathlib.Path("queue")
-LOOK = 40 * 60      # หยิบคลิปที่จะถึงเวลาใน 40 นาที แล้วรอจนตรงเวลา เผื่อ GitHub เริ่มช้า
+LOOK = 3 * 3600      # หยิบคลิปที่จะถึงเวลาใน 3 ชม. แล้วรอจนตรงเวลา เผื่อ GitHub เริ่มช้า
 LATE = 12 * 3600    # ช้ากว่านี้ไม่โพสต์เอง
 TRIES = 3
 
@@ -50,6 +50,30 @@ def save(ep, d):
             time.sleep(5)
 
 
+def reachable(url):
+    for i in range(12):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=0-99"}), timeout=30) as r:
+                if r.read(1):
+                    return
+        except OSError:
+            pass
+        time.sleep(5)
+    raise RuntimeError("ลิงก์ไฟล์ชั่วคราวเปิดไม่ได้")
+
+
+def prepare_retry(ep, tmp, n=4):
+    """ลองซ้ำในรอบเดียวกัน ยังไม่ถึงขั้นเผยแพร่จึงไม่มีทางซ้ำ"""
+    for i in range(n):
+        try:
+            return prepare(ep, tmp)
+        except Exception as e:
+            print(f"{ep}: เตรียมรอบที่ {i + 1} ไม่สำเร็จ: {e}", flush=True)
+            if i == n - 1:
+                raise
+            time.sleep(45)
+
+
 def prepare(ep, tmp):
     """ถอดรหัสคลิป ฝากให้ IG ดึง แล้วรอจน IG พร้อมเผยแพร่ คืน container id"""
     user, token = os.environ["IG_USER_ID"], os.environ["IG_ACCESS_TOKEN"]
@@ -63,6 +87,8 @@ def prepare(ep, tmp):
     sh("gh", "release", "create", tag, *files, "--title", "temp upload", "--notes", "temp", "--prerelease")
     base = f"https://github.com/{os.environ['GH_REPO']}/releases/download/{tag}/"
     try:
+        for f in files:   # รอจนลิงก์เปิดได้จริง ไม่งั้น IG ดึงไม่ได้ (error 2207052)
+            reachable(base + os.path.basename(f))
         form = {"media_type": "REELS", "video_url": base + "video.mp4", "share_to_feed": "true",
                 "caption": pathlib.Path(tmp, "caption.txt").read_text(encoding="utf-8"), "access_token": token}
         if len(files) > 1:
@@ -88,7 +114,7 @@ def one(ep):
         save(ep, {**d, "status": "failed", "error": "เลยเวลาเกิน 12 ชั่วโมง"}); return False
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            cid = prepare(ep, tmp)   # เตรียมก่อนเวลา จะได้ขึ้นตรงเวลา
+            cid = prepare_retry(ep, tmp)   # เตรียมก่อนเวลา จะได้ขึ้นตรงเวลา
         except Exception as e:
             sh("git", "pull", "--rebase")
             n, d = d.get("tries", 0) + 1, load(ep) or d
@@ -122,7 +148,7 @@ def main():
         if not load(ep):
             sys.exit(f"ไม่มี {ep} ในคิว")
         with tempfile.TemporaryDirectory() as tmp:
-            prepare(ep, tmp)
+            prepare_retry(ep, tmp)
         print(f"ซ้อม {ep}: ✅ IG รับคลิปแล้ว พร้อมเผยแพร่ (ไม่ได้เผยแพร่)")
         return
     ok, items = True, []
