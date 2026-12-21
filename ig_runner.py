@@ -38,7 +38,8 @@ def load(ep):
 def save(ep, d):
     (Q / f"{ep}.json").write_text(json.dumps(d, ensure_ascii=False, indent=1))
     sh("git", "add", "queue")
-    sh("git", "-c", "user.name=ig-bot", "-c", "user.email=ig-bot@users.noreply.github.com",
+    sh("git", "-c", "user.name=github-actions[bot]", "-c",
+       "user.email=41898282+github-actions[bot]@users.noreply.github.com",
        "commit", "-m", f"{ep}: {d['status']}")
     for i in range(4):
         try:
