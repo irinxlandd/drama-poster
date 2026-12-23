@@ -1,7 +1,9 @@
 {
  "at": 1798002000,
- "status": "posted",
+ "status": "queued",
  "id": "18130637377926891",
  "url": "https://www.instagram.com/reel/DhRj4pvMzwM/",
- "posted": 1798002015
+ "posted": 1798002015,
+ "tries": 1,
+ "error": "gh release: release not found"
 }
