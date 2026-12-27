@@ -1,0 +1,25 @@
+# ปลุกตัวโพสต์ IG ทุกชั่วโมงขณะมีคลิปรอในคิว ใช้ตัวหน่วงเวลาของ environment จึงไม่มีเครื่องเปิดรอ
+name: tick
+on:
+  workflow_dispatch:
+concurrency:
+  group: tick
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    environment: wait
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          gh workflow run ig.yml
+          if python3 -c "import json,glob,time,sys; sys.exit(not any(d.get('status')=='queued' and d['at']>time.time()-43200 for d in map(json.load,map(open,glob.glob('queue/*.json')))))"; then gh workflow run tick.yml; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

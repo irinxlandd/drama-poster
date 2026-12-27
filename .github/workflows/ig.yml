@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # อ่านคิวล่าสุดเสมอ ไม่ใช่ฉบับตอนกดสั่ง
       - run: python3 ig_runner.py
         env:
           GH_TOKEN: ${{ github.token }}

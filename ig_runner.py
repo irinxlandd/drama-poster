@@ -50,6 +50,11 @@ def save(ep, d):
             time.sleep(5)
 
 
+def start_tick():
+    """เริ่มตัวจับเวลารายชั่วโมง ถ้ามีรออยู่แล้ว GitHub เก็บไว้แค่ตัวเดียว"""
+    subprocess.run(["gh", "workflow", "run", "tick.yml"], capture_output=True)
+
+
 def reachable(url):
     for i in range(12):
         try:
@@ -108,7 +113,10 @@ def prepare(ep, tmp):
 
 def one(ep):
     """คืน False ถ้าต้องมีคนมาดู"""
+    sh("git", "pull", "--rebase")   # รอบก่อนอาจโพสต์ไปแล้วระหว่างรอคิว
     d = load(ep)
+    if not d or d["status"] != "queued":
+        print(f"{ep}: ไม่ได้รอโพสต์แล้ว ข้าม"); return True
     user, token = os.environ["IG_USER_ID"], os.environ["IG_ACCESS_TOKEN"]
     if time.time() > d["at"] + LATE:
         save(ep, {**d, "status": "failed", "error": "เลยเวลาเกิน 12 ชั่วโมง"}); return False
@@ -136,7 +144,7 @@ def one(ep):
         url = http("GET", f"{GRAPH}/{mid}", {"fields": "permalink", "access_token": token}).get("permalink", "")
     except Exception:
         url = ""
-    save(ep, {"at": now["at"], "status": "posted", "id": mid, "url": url, "posted": int(time.time())})
+    save(ep, {**now, "status": "posted", "id": mid, "url": url, "posted": int(time.time())})
     subprocess.run(["gh", "release", "delete", f"q-{ep}", "--yes", "--cleanup-tag"], capture_output=True)
     print(f"{ep}: ✅ {url}")
     return True

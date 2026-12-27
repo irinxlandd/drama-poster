@@ -1,0 +1,34 @@
+name: phone
+on:
+  issues:
+    types: [opened]
+concurrency:
+  group: phone
+  cancel-in-progress: false
+permissions:
+  contents: write
+  issues: write
+  actions: write
+jobs:
+  post:
+    if: github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Asia/Bangkok
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: pip install -q google-api-python-client google-auth google-auth-oauthlib
+      - run: python3 phone.py
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          ISSUE: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLIP_KEY: ${{ secrets.CLIP_KEY }}
+          YT_TOKEN: ${{ secrets.YT_TOKEN }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
