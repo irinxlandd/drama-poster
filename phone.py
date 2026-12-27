@@ -76,6 +76,7 @@ def post(ep, at, out):
     d = R.load(ep)
     if not d or d["status"] != "ready":
         raise ValueError("คลิปนี้ไม่ได้รอโพสต์อยู่ อาจสั่งไปแล้วหรือยังไม่ได้ฝากไว้ เช็กในห้องพรูฟก่อน")
+    yt_ready()   # ยังไม่มีรหัส YouTube ให้หยุดก่อนโพสต์ทุกที่
     d = {**d, "status": "working", "order": int(time.time()), "at": int(at.timestamp() if at else time.time())}
     R.save(ep, d)   # จองคลิปก่อน คำสั่งซ้ำจะไม่ผ่านด่านบน
     ok = True
